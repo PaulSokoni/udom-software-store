@@ -1,0 +1,78 @@
+from rest_framework import serializers
+from .models import Project, ProjectFile, Category, Download
+from accounts.serializers import UserSerializer
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model  = Category
+        fields = '__all__'
+
+class ProjectFileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model  = ProjectFile
+        fields = ['id', 'file', 'file_type', 'original_filename',
+                  'file_size', 'version', 'is_final', 'uploaded_at']
+        read_only_fields = ['id', 'uploaded_at', 'original_filename', 'file_size']
+
+class ProjectListSerializer(serializers.ModelSerializer):
+    authors        = UserSerializer(many=True, read_only=True)
+    supervisor     = UserSerializer(read_only=True)
+    category       = CategorySerializer(read_only=True)
+    files_count    = serializers.SerializerMethodField()
+
+    class Meta:
+        model  = Project
+        fields = ['id', 'project_id', 'title', 'abstract', 'department',
+                  'academic_year', 'status', 'category', 'authors',
+                  'supervisor', 'download_count', 'view_count',
+                  'files_count', 'created_at']
+
+    def get_files_count(self, obj):
+        return obj.files.count()
+
+class ProjectDetailSerializer(serializers.ModelSerializer):
+    authors    = UserSerializer(many=True, read_only=True)
+    supervisor = UserSerializer(read_only=True)
+    reviewed_by = UserSerializer(read_only=True)
+    category   = CategorySerializer(read_only=True)
+    files      = ProjectFileSerializer(many=True, read_only=True)
+
+    class Meta:
+        model  = Project
+        fields = '__all__'
+        read_only_fields = ['id', 'project_id', 'download_count', 'view_count',
+                            'created_at', 'updated_at']
+
+class ProjectCreateSerializer(serializers.ModelSerializer):
+    author_ids     = serializers.ListField(child=serializers.UUIDField(), write_only=True, required=False)
+    supervisor_id  = serializers.UUIDField(write_only=True, required=False)
+    category_id    = serializers.IntegerField(write_only=True, required=False)
+
+    class Meta:
+        model  = Project
+        fields = ['project_id', 'status', 'title', 'abstract', 'keywords', 'department',
+                  'course_code', 'academic_year', 'author_ids', 'supervisor_id', 'category_id']
+        read_only_fields = ['project_id', 'status']
+
+    def create(self, validated_data):
+        author_ids    = validated_data.pop('author_ids', [])
+        supervisor_id = validated_data.pop('supervisor_id', None)
+        category_id   = validated_data.pop('category_id', None)
+        project = Project.objects.create(**validated_data)
+        if author_ids:
+            from accounts.models import User
+            project.authors.set(User.objects.filter(id__in=author_ids))
+        if supervisor_id:
+            from accounts.models import User
+            try:
+                project.supervisor = User.objects.get(id=supervisor_id)
+                project.save()
+            except User.DoesNotExist:
+                pass
+        if category_id:
+            try:
+                project.category = Category.objects.get(id=category_id)
+                project.save()
+            except Category.DoesNotExist:
+                pass
+        return project
