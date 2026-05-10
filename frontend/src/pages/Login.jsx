@@ -1,16 +1,17 @@
+import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
 import { useNavigate, Link } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { useAuth } from '../context/AuthContext'
-import { BookOpen, LogIn, ShieldCheck, Mail, Lock } from 'lucide-react'
+import { BookOpen, LogIn, ShieldCheck, Hash, Lock, CheckCircle2 } from 'lucide-react'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 
 const schema = yup.object({
-  email:    yup.string().email('Invalid email').required('Email is required'),
-  password: yup.string().min(8, 'Minimum 8 characters').required('Password is required'),
+  registration_number: yup.string().required('Registration number is required'),
+  password:            yup.string().min(8, 'Minimum 8 characters').required('Password is required'),
 })
 
 const inputClass =
@@ -19,6 +20,15 @@ const inputClass =
 export default function Login() {
   const { login } = useAuth()
   const navigate   = useNavigate()
+  const [success,   setSuccess]   = useState(null)  // { name }
+  const [countdown, setCountdown] = useState(3)
+
+  useEffect(() => {
+    if (!success) return
+    if (countdown === 0) { navigate('/dashboard'); return }
+    const t = setTimeout(() => setCountdown(c => c - 1), 1000)
+    return () => clearTimeout(t)
+  }, [success, countdown, navigate])
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
     resolver: yupResolver(schema),
@@ -26,14 +36,46 @@ export default function Login() {
 
   const onSubmit = async (data) => {
     try {
-      const user = await login(data.email, data.password)
-      toast.success(`Welcome back, ${user.full_name}!`)
-      navigate('/dashboard')
+      const user = await login(data.registration_number, data.password)
+      setSuccess({ name: user.full_name })
     } catch (err) {
-      const raw = err.response?.data?.non_field_errors?.[0] || err.response?.data?.detail || err.response?.data?.error
-      const msg = (raw && !raw.toLowerCase().includes('token')) ? raw : 'Invalid email or password.'
-      toast.error(msg)
+      if (!err.response) {
+        toast.error('Cannot reach the server. Make sure the backend is running on port 8001.')
+        return
+      }
+      const d = err.response.data
+      const raw = d?.non_field_errors?.[0] || d?.detail || d?.error
+      toast.error(raw || 'Invalid registration number or password.')
     }
+  }
+
+  if (success) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-700 to-sky-600 flex flex-col items-center justify-center text-white px-4">
+        <div className="text-center">
+          <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+            <CheckCircle2 size={40} className="text-white" />
+          </div>
+          <h2 className="text-3xl font-extrabold">Welcome back!</h2>
+          <p className="mt-2 text-lg text-white/80">{success.name}</p>
+          <p className="mt-6 text-sm text-white/70">
+            Redirecting to your dashboard in <span className="font-bold text-white text-lg">{countdown}</span>…
+          </p>
+          <div className="mt-4 h-1.5 w-48 mx-auto rounded-full bg-white/20 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-white transition-all duration-1000"
+              style={{ width: `${((3 - countdown) / 3) * 100}%` }}
+            />
+          </div>
+          <button
+            onClick={() => navigate('/dashboard')}
+            className="mt-6 rounded-2xl border border-white/30 bg-white/15 px-6 py-2.5 text-sm font-semibold text-white hover:bg-white/25 transition"
+          >
+            Go now
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -90,23 +132,27 @@ export default function Login() {
             <div className="mb-7">
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-indigo-600">Welcome back</p>
               <h1 className="mt-1.5 text-2xl font-bold text-slate-900">Sign in to your account</h1>
-              <p className="mt-1 text-sm text-slate-500">Enter your UDOM credentials to continue.</p>
+              <p className="mt-1 text-sm text-slate-500">Enter your registration number and password to continue.</p>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              {/* Email */}
+              {/* Registration number */}
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">Email address</label>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700">Registration Number</label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+                  <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
                   <input
-                    {...register('email')}
-                    type="email"
-                    placeholder="you@udom.ac.tz"
+                    {...register('registration_number')}
+                    type="text"
+                    placeholder="e.g. T/UDOM/2020/12345"
                     className={inputClass}
+                    autoComplete="username"
                   />
                 </div>
-                {errors.email && <p className="mt-1.5 text-xs text-rose-500">{errors.email.message}</p>}
+                {errors.registration_number && (
+                  <p className="mt-1.5 text-xs text-rose-500">{errors.registration_number.message}</p>
+                )}
+                <p className="mt-1 text-[11px] text-slate-400">External users: enter the ID number you registered with.</p>
               </div>
 
               {/* Password */}

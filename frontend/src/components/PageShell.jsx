@@ -1,14 +1,8 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { LogOut, Search, UploadCloud, Home } from 'lucide-react'
+import { LogOut, Search, UploadCloud, Home, CreditCard, Globe, LayoutDashboard, Store } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Header from './Header'
 import Footer from './Footer'
-
-const NAV_LINKS = [
-  { to: '/dashboard', icon: <Home size={15} />,       label: 'Dashboard' },
-  { to: '/search',    icon: <Search size={15} />,     label: 'Search projects' },
-  { to: '/upload',    icon: <UploadCloud size={15} />, label: 'Upload project' },
-]
 
 const ROLE_STYLES = {
   student:     { pill: 'bg-emerald-100 text-emerald-700', avatar: 'from-emerald-500 to-teal-500' },
@@ -24,17 +18,31 @@ export default function PageShell({ title, subtitle, actions, children }) {
 
   const handleLogout = () => { logout(); navigate('/login') }
 
-  const role   = user?.role ?? 'student'
-  const styles = ROLE_STYLES[role] ?? ROLE_STYLES.student
-  const initials = user?.full_name?.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() ?? 'U'
+  const role      = user?.role ?? 'student'
+  const styles    = ROLE_STYLES[role] ?? ROLE_STYLES.student
+  const initials  = user?.full_name?.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() ?? 'U'
+  const isExternal = user?.is_external
+  const canUpload  = !isExternal && role === 'student'
+
+  // Build nav links based on user type
+  const navLinks = [
+    { to: '/',          icon: <Home size={15} />,            label: 'Home' },
+    { to: '/store',     icon: <Store size={15} />,           label: 'Store' },
+    { to: '/dashboard', icon: <LayoutDashboard size={15} />, label: 'Dashboard' },
+    { to: '/search',    icon: <Search size={15} />,          label: 'Search projects' },
+    ...(canUpload
+      ? [{ to: '/upload', icon: <UploadCloud size={15} />, label: 'Upload project' }]
+      : []),
+    ...(isExternal
+      ? [{ to: '/subscribe', icon: <CreditCard size={15} />, label: 'Subscription' }]
+      : []),
+  ]
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
 
-      {/* ── Zone 1: Site header ── */}
       <Header />
 
-      {/* ── Zone 2: Page header ── */}
       <div className="border-b border-slate-200 bg-white shadow-sm">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5">
 
@@ -42,16 +50,17 @@ export default function PageShell({ title, subtitle, actions, children }) {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.26em] text-indigo-500">UDOM e-Store</p>
-              {title && (
-                <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">{title}</h1>
-              )}
-              {subtitle && (
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">{subtitle}</p>
-              )}
+              {title && <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">{title}</h1>}
+              {subtitle && <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">{subtitle}</p>}
             </div>
 
             {/* User card + sign-out */}
             <div className="flex shrink-0 items-center gap-3">
+              {isExternal && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                  <Globe size={12} /> External
+                </span>
+              )}
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5">
                 <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${styles.avatar} text-xs font-bold text-white`}>
                   {initials}
@@ -78,9 +87,8 @@ export default function PageShell({ title, subtitle, actions, children }) {
 
           {/* Navigation */}
           <nav className="mt-5 flex flex-wrap gap-2">
-            {NAV_LINKS.map(link => {
-              const active = location.pathname === link.to ||
-                (link.to === '/dashboard' && location.pathname === '/')
+            {navLinks.map(link => {
+              const active = location.pathname === link.to
               return (
                 <Link
                   key={link.to}
@@ -98,25 +106,35 @@ export default function PageShell({ title, subtitle, actions, children }) {
             })}
 
             {actions?.map(action => (
-              <Link
-                key={action.label}
-                to={action.to}
-                className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
-              >
-                {action.icon}
-                {action.label}
-              </Link>
+              action.onClick ? (
+                <button
+                  key={action.label}
+                  type="button"
+                  onClick={action.onClick}
+                  className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                >
+                  {action.icon}
+                  {action.label}
+                </button>
+              ) : (
+                <Link
+                  key={action.label}
+                  to={action.to}
+                  className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                >
+                  {action.icon}
+                  {action.label}
+                </Link>
+              )
             ))}
           </nav>
         </div>
       </div>
 
-      {/* ── Zone 3: Content ── */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {children}
       </main>
 
-      {/* ── Zone 4: Footer ── */}
       <Footer />
     </div>
   )

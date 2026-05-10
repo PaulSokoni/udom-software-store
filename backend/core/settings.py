@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     'projects',
     'repository',
     'notifications',
+    'store',
 ]
 
 MIDDLEWARE = [
@@ -107,6 +108,16 @@ SIMPLE_JWT = {
 
 CORS_ALLOWED_ORIGINS = [config('FRONTEND_URL', default='http://localhost:5173')]
 CORS_ALLOW_CREDENTIALS = True
+
+# ── Azam Pay (Tanzania payment gateway) ─────────────────────────────────────
+AZAMPAY_APP_NAME      = config('AZAMPAY_APP_NAME',      default='')
+AZAMPAY_CLIENT_ID     = config('AZAMPAY_CLIENT_ID',     default='')
+AZAMPAY_CLIENT_SECRET = config('AZAMPAY_CLIENT_SECRET', default='')
+AZAMPAY_ENV           = config('AZAMPAY_ENV',           default='sandbox')  # sandbox | production
+
+# Subscription pricing in TZS
+SUBSCRIPTION_PRICE_MONTHLY = 10000
+SUBSCRIPTION_PRICE_ANNUAL  = 80000
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'UDOM e-Store API',

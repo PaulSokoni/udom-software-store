@@ -36,9 +36,18 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active             = models.BooleanField(default=True)
     is_staff              = models.BooleanField(default=False)
     is_verified           = models.BooleanField(default=False)
+    is_external           = models.BooleanField(default=False)
     date_joined           = models.DateTimeField(auto_now_add=True)
     failed_login_attempts = models.IntegerField(default=0)
     is_locked             = models.BooleanField(default=False)
+
+    # Subscription (external users only)
+    subscription_status   = models.CharField(
+        max_length=20,
+        choices=[('none','None'),('pending','Pending'),('active','Active'),('expired','Expired')],
+        default='none'
+    )
+    subscription_expires  = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD  = 'email'
     REQUIRED_FIELDS = ['registration_number', 'full_name']

@@ -92,3 +92,101 @@ class Download(models.Model):
 
     class Meta:
         db_table = 'downloads'
+
+
+class SourceCodeAccessRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING  = 'pending',  'Pending'
+        APPROVED = 'approved', 'Approved'
+        REJECTED = 'rejected', 'Rejected'
+
+    id          = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user        = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                    related_name='source_access_requests')
+    project     = models.ForeignKey(Project, on_delete=models.CASCADE,
+                                    related_name='source_access_requests')
+    message     = models.TextField(blank=True)
+    status      = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    requested_at = models.DateTimeField(auto_now_add=True)
+    reviewed_by  = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                     null=True, blank=True, related_name='reviewed_access_requests')
+    reviewed_at  = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'source_code_access_requests'
+        unique_together = ('user', 'project')
+
+    def __str__(self):
+        return f"{self.user} → {self.project.project_id} [{self.status}]"
+
+
+class Subscription(models.Model):
+    class Status(models.TextChoices):
+        PENDING  = 'pending',  'Pending'
+        ACTIVE   = 'active',   'Active'
+        EXPIRED  = 'expired',  'Expired'
+        REJECTED = 'rejected', 'Rejected'
+
+    id           = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user         = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                        related_name='subscription')
+    plan         = models.CharField(max_length=20,
+                                    choices=[('monthly','Monthly'),('annual','Annual')],
+                                    default='monthly')
+    status       = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    purpose      = models.TextField(blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+    approved_by  = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                     null=True, blank=True, related_name='approved_subscriptions')
+    approved_at  = models.DateTimeField(null=True, blank=True)
+    expires_at   = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'subscriptions'
+
+    def __str__(self):
+        return f"{self.user} [{self.status}]"
+
+
+class Payment(models.Model):
+    class Status(models.TextChoices):
+        PENDING   = 'pending',   'Pending'
+        COMPLETED = 'completed', 'Completed'
+        FAILED    = 'failed',    'Failed'
+        CANCELLED = 'cancelled', 'Cancelled'
+
+    class Method(models.TextChoices):
+        MPESA    = 'Mpesa',     'M-Pesa (Vodacom)'
+        TIGOPESA = 'Tigopesa',  'Tigo Pesa'
+        AIRTEL   = 'Airtel',    'Airtel Money'
+        HALOPESA = 'Halopesa',  'Halopesa'
+        CARD     = 'card',      'Bank Card (Visa/Mastercard)'
+
+    PLAN_PRICES = {'monthly': 10000, 'annual': 80000}   # TZS
+
+    id               = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user             = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                         related_name='payments')
+    subscription     = models.ForeignKey(Subscription, on_delete=models.SET_NULL,
+                                         null=True, blank=True, related_name='payments')
+    plan             = models.CharField(max_length=20,
+                                        choices=[('monthly','Monthly'),('annual','Annual')],
+                                        default='monthly')
+    amount           = models.DecimalField(max_digits=10, decimal_places=2)
+    currency         = models.CharField(max_length=3, default='TZS')
+    method           = models.CharField(max_length=20, choices=Method.choices)
+    phone            = models.CharField(max_length=20, blank=True)
+    reference        = models.CharField(max_length=100, unique=True)
+    external_ref     = models.CharField(max_length=200, blank=True)
+    status           = models.CharField(max_length=20, choices=Status.choices,
+                                        default=Status.PENDING)
+    initiated_at     = models.DateTimeField(auto_now_add=True)
+    completed_at     = models.DateTimeField(null=True, blank=True)
+    gateway_response = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = 'payments'
+        ordering = ['-initiated_at']
+
+    def __str__(self):
+        return f"{self.user} | {self.method} | {self.amount} TZS [{self.status}]"

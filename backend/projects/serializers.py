@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Project, ProjectFile, Category, Download
+from .models import Project, ProjectFile, Category, Download, SourceCodeAccessRequest, Subscription, Payment
 from accounts.serializers import UserSerializer
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -31,11 +31,11 @@ class ProjectListSerializer(serializers.ModelSerializer):
         return obj.files.count()
 
 class ProjectDetailSerializer(serializers.ModelSerializer):
-    authors    = UserSerializer(many=True, read_only=True)
-    supervisor = UserSerializer(read_only=True)
+    authors     = UserSerializer(many=True, read_only=True)
+    supervisor  = UserSerializer(read_only=True)
     reviewed_by = UserSerializer(read_only=True)
-    category   = CategorySerializer(read_only=True)
-    files      = ProjectFileSerializer(many=True, read_only=True)
+    category    = CategorySerializer(read_only=True)
+    files       = ProjectFileSerializer(many=True, read_only=True)
 
     class Meta:
         model  = Project
@@ -76,3 +76,34 @@ class ProjectCreateSerializer(serializers.ModelSerializer):
             except Category.DoesNotExist:
                 pass
         return project
+
+class SourceCodeAccessRequestSerializer(serializers.ModelSerializer):
+    user    = UserSerializer(read_only=True)
+    project = serializers.SerializerMethodField()
+
+    class Meta:
+        model  = SourceCodeAccessRequest
+        fields = ['id', 'user', 'project', 'message', 'status',
+                  'requested_at', 'reviewed_by', 'reviewed_at']
+        read_only_fields = ['id', 'user', 'status', 'requested_at', 'reviewed_by', 'reviewed_at']
+
+    def get_project(self, obj):
+        return {'project_id': obj.project.project_id, 'title': obj.project.title}
+
+class SubscriptionSerializer(serializers.ModelSerializer):
+    user = UserSerializer(read_only=True)
+
+    class Meta:
+        model  = Subscription
+        fields = ['id', 'user', 'plan', 'status', 'purpose',
+                  'created_at', 'approved_by', 'approved_at', 'expires_at']
+        read_only_fields = ['id', 'user', 'status', 'created_at',
+                            'approved_by', 'approved_at', 'expires_at']
+
+class PaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model  = Payment
+        fields = ['id', 'plan', 'amount', 'currency', 'method', 'phone',
+                  'reference', 'external_ref', 'status', 'initiated_at', 'completed_at']
+        read_only_fields = ['id', 'amount', 'currency', 'reference', 'external_ref',
+                            'status', 'initiated_at', 'completed_at']

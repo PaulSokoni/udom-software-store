@@ -10,6 +10,7 @@ urlpatterns = [
     path('api/auth/', include('accounts.urls')),
     path('api/projects/', include('projects.urls')),
     path('api/repository/', include('repository.urls')),
+    path('api/store/',      include('store.urls')),
     path('api/notifications/', include('notifications.urls')),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),

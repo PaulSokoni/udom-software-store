@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Search, Upload, BookOpen, Download, Eye, FolderOpen, Clock, ArrowRight, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
+import { Search, BookOpen, Download, Eye, FolderOpen, Clock, ArrowRight, CheckCircle, XCircle, AlertCircle, Globe, CreditCard } from 'lucide-react'
 import api from '../api/axiosInstance'
 import { useAuth } from '../context/AuthContext'
 import PageShell from '../components/PageShell'
@@ -64,9 +64,47 @@ export default function StudentDashboard() {
     <PageShell
       title="Student dashboard"
       subtitle="Browse the repository, track your projects, and submit new work."
-      actions={[{ label: 'Upload project', to: '/upload', icon: <Upload size={15} /> }]}
     >
       <div className="grid gap-6">
+
+        {/* ── External user subscription banner ── */}
+        {user?.is_external && (
+          <div className={`flex items-start justify-between gap-4 rounded-2xl border px-5 py-4 ${
+            user?.subscription_status === 'active'
+              ? 'border-emerald-200 bg-emerald-50'
+              : user?.subscription_status === 'pending'
+              ? 'border-amber-200 bg-amber-50'
+              : 'border-rose-200 bg-rose-50'
+          }`}>
+            <div className="flex items-start gap-3">
+              <Globe size={18} className={`mt-0.5 shrink-0 ${
+                user?.subscription_status === 'active' ? 'text-emerald-600'
+                : user?.subscription_status === 'pending' ? 'text-amber-600'
+                : 'text-rose-500'
+              }`} />
+              <div>
+                <p className="text-sm font-semibold text-slate-800">
+                  {user?.subscription_status === 'active' ? 'Subscription active'
+                   : user?.subscription_status === 'pending' ? 'Subscription pending approval'
+                   : 'Subscription required'}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {user?.subscription_status === 'active'
+                    ? `You have full access until ${user?.subscription_expires ? new Date(user.subscription_expires).toLocaleDateString() : 'N/A'}.`
+                    : user?.subscription_status === 'pending'
+                    ? 'A coordinator is reviewing your request. You will be notified once approved.'
+                    : 'You are registered as an external user. Request a subscription to browse and download projects.'}
+                </p>
+              </div>
+            </div>
+            {user?.subscription_status !== 'active' && user?.subscription_status !== 'pending' && (
+              <Link to="/subscribe"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700">
+                <CreditCard size={12} /> Subscribe
+              </Link>
+            )}
+          </div>
+        )}
 
         {/* ── Greeting banner ── */}
         <div className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-indigo-600 to-sky-500 px-6 py-5 text-white shadow-md shadow-indigo-200/50">
