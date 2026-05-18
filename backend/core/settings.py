@@ -115,6 +115,11 @@ AZAMPAY_CLIENT_ID     = config('AZAMPAY_CLIENT_ID',     default='')
 AZAMPAY_CLIENT_SECRET = config('AZAMPAY_CLIENT_SECRET', default='')
 AZAMPAY_ENV           = config('AZAMPAY_ENV',           default='sandbox')  # sandbox | production
 
+# ── Gitea (internal source-code repository) ──────────────────────────────────
+GITEA_URL         = config('GITEA_URL',         default='http://localhost:3000')
+GITEA_ADMIN_TOKEN = config('GITEA_ADMIN_TOKEN', default='')
+GITEA_REPO_OWNER  = config('GITEA_REPO_OWNER',  default='')
+
 # Subscription pricing in TZS
 SUBSCRIPTION_PRICE_MONTHLY = 10000
 SUBSCRIPTION_PRICE_ANNUAL  = 80000

@@ -3,13 +3,11 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   Search as SearchIcon, ArrowRight, Eye, Download,
-  X, Filter, BookOpen, Building2, Calendar, Tag, CreditCard, Lock, LogIn,
+  X, Filter, BookOpen, Building2, Calendar, Tag,
 } from 'lucide-react'
 import api from '../api/axiosInstance'
 import { useAuth } from '../context/AuthContext'
 import PageShell from '../components/PageShell'
-import Header from '../components/Header'
-import Footer from '../components/Footer'
 
 function ProjectCardSkeleton() {
   return (
@@ -69,11 +67,6 @@ export default function Search() {
   const [category,   setCategory]   = useState(() => searchParams.get('category') ?? '')
   const [ordering,   setOrdering]   = useState(() => searchParams.get('ordering') ?? '')
 
-  // If not authenticated, show login prompt (after auth state resolves)
-  const unauthenticated = !loading && !user
-
-  const isExternalBlocked = user?.is_external && user?.subscription_status !== 'active'
-
   const { data: categories } = useQuery({
     queryKey: ['searchCategories'],
     queryFn: () => api.get('projects/categories/').then(r => r.data.results ?? r.data),
@@ -91,7 +84,6 @@ export default function Search() {
       return api.get(`projects/?${params.toString()}`).then(r => r.data)
     },
     placeholderData: (prev) => prev,
-    enabled: !unauthenticated,
   })
 
   const activeFilters = [
@@ -109,69 +101,13 @@ export default function Search() {
   const clearAll = () => { setQuery(''); setDepartment(''); setYear(''); setCategory(''); setOrdering('') }
   const resultCount = data?.count ?? data?.results?.length ?? 0
 
-  if (unauthenticated) {
-    return (
-      <div className="min-h-screen flex flex-col bg-slate-50">
-        <Header />
-        <main className="flex flex-1 items-center justify-center px-4 py-20">
-          <div className="w-full max-w-md text-center">
-            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50">
-              <SearchIcon size={28} className="text-indigo-500" />
-            </div>
-            <h1 className="text-2xl font-bold text-slate-900">Sign in to search</h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Create a free UDOM account or sign in to browse and search the full project repository.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <button
-                onClick={() => navigate('/login', { state: { from: window.location.pathname + window.location.search } })}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 transition"
-              >
-                <LogIn size={15} /> Sign In
-              </button>
-              <button
-                onClick={() => navigate('/register')}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition"
-              >
-                Create Free Account
-              </button>
-            </div>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    )
-  }
-
   return (
     <PageShell
       title="Search projects"
       subtitle="Find past projects by title, supervisor, keywords or department."
     >
       <div className="grid gap-6">
-
-        {/* ── Subscription wall for external users ── */}
-        {isExternalBlocked && (
-          <div className="flex flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-amber-300 bg-amber-50 py-20 text-center">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100">
-              <Lock size={28} className="text-amber-500" />
-            </div>
-            <h2 className="text-lg font-semibold text-slate-800">Subscription required</h2>
-            <p className="mt-2 max-w-sm text-sm text-slate-500">
-              {user?.subscription_status === 'pending'
-                ? 'Your subscription request is under review. You will gain access once a coordinator approves it.'
-                : 'As an external user, you need an active subscription to browse and download projects.'}
-            </p>
-            {user?.subscription_status !== 'pending' && (
-              <Link to="/subscribe"
-                className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
-                <CreditCard size={15} /> Request subscription
-              </Link>
-            )}
-          </div>
-        )}
-
-        {!isExternalBlocked && <>
+        <>
 
         {/* ── Filter card ── */}
         <div className="rounded-[1.5rem] border border-slate-200 bg-white p-6 shadow-sm">
@@ -366,7 +302,7 @@ export default function Search() {
             ))}
           </div>
         )}
-        </>}
+        </>
       </div>
     </PageShell>
   )

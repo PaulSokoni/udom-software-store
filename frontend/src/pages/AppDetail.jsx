@@ -105,7 +105,7 @@ export default function AppDetail() {
   })
 
   const handleDownload = async () => {
-    if (!user) { navigate('/login'); return }
+    if (!user) { navigate('/register'); return }
     setDownloading(true)
     try {
       const { data } = await api.post(`store/${slug}/download/`)
@@ -209,9 +209,9 @@ export default function AppDetail() {
             {/* Download button */}
             <div className="shrink-0">
               {!user ? (
-                <button onClick={() => navigate('/login')}
+                <button onClick={() => navigate('/register')}
                   className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-700 transition shadow-md">
-                  <LogIn size={15} /> Sign in to Download
+                  <LogIn size={15} /> Register to Download
                 </button>
               ) : isBlocked ? (
                 <div className="text-center">
@@ -322,14 +322,14 @@ export default function AppDetail() {
                   <Lock size={15} className="text-amber-600" />
                   <p className="text-sm font-semibold text-amber-800">Subscription Required</p>
                 </div>
-                <p className="text-xs text-amber-700">External users need an active subscription to download this app.</p>
+                <p className="text-xs text-amber-700">An active subscription is required to download this app.</p>
                 {!user ? (
                   <div className="mt-3 flex flex-col gap-1.5">
-                    <Link to="/login" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-900">
-                      Sign in (UDOM — free) <ChevronRight size={12} />
+                    <Link to="/register" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-900">
+                      Register (UDOM — free) <ChevronRight size={12} />
                     </Link>
                     <Link to="/subscribe" className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-900">
-                      Subscribe (external) <ChevronRight size={12} />
+                      Subscribe to access <ChevronRight size={12} />
                     </Link>
                   </div>
                 ) : (

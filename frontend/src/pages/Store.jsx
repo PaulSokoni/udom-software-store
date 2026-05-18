@@ -182,10 +182,7 @@ export default function Store() {
   const [activePlatform, setActivePlatform] = useState('')
   const [gateOpen,       setGateOpen]       = useState(false)
 
-  const guardedNavigate = (path) => {
-    if (user) navigate(path)
-    else setGateOpen(true)
-  }
+  const guardedNavigate = (path) => navigate(path)
 
   const { data: stats }      = useQuery({ queryKey: ['storeStats'],      queryFn: () => api.get('store/stats/').then(r => r.data) })
   const { data: categories } = useQuery({ queryKey: ['storeCategories'], queryFn: () => api.get('store/categories/').then(r => r.data) })
@@ -382,7 +379,7 @@ export default function Store() {
           <Package size={48} className="mx-auto mb-4 text-slate-300" />
           <p className="text-lg font-semibold text-slate-500">No apps in the store yet</p>
           <p className="mt-1 text-sm text-slate-400">Be the first to add software to the store.</p>
-          {user && !user.is_external && (
+          {user && ['coordinator', 'admin'].includes(user.role) && (
             <Link to="/store/submit" className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700">
               <Package size={15} /> Submit first app
             </Link>
@@ -417,16 +414,16 @@ export default function Store() {
           </div>
           {!user && (
             <p className="mt-4 text-center text-xs text-slate-400">
-              <span className="font-medium text-indigo-600 cursor-pointer hover:underline" onClick={() => setGateOpen(true)}>
-                Sign in or create an account
-              </span>{' '}to access full project details and downloads.
+              <Link to="/login" className="font-medium text-indigo-600 hover:underline">Sign in</Link>
+              {' '}or <Link to="/register" className="font-medium text-indigo-600 hover:underline">create an account</Link>
+              {' '}to download files.
             </p>
           )}
         </div>
       )}
 
-      {/* ── Submit CTA for internal users ── */}
-      {user && !user.is_external && (
+      {/* ── Submit CTA for coordinators/admins ── */}
+      {user && ['coordinator', 'admin'].includes(user.role) && (
         <div className="flex items-center justify-between rounded-2xl border border-indigo-100 bg-indigo-50 px-6 py-4">
           <div>
             <p className="text-sm font-semibold text-indigo-900">Have software to share?</p>

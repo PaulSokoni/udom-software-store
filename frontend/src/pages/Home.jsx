@@ -181,11 +181,7 @@ export default function Home() {
   const [search,    setSearch]    = useState('')
   const [gateOpen,  setGateOpen]  = useState(false)
 
-  // If logged in, navigate to the project; otherwise open the auth gate modal
-  const guardedNavigate = (path) => {
-    if (user) navigate(path)
-    else setGateOpen(true)
-  }
+  const guardedNavigate = (path) => navigate(path)
 
   const { data: stats } = useQuery({
     queryKey: ['publicStats'],

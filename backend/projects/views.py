@@ -94,34 +94,26 @@ class ProjectListView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == 'POST':
-            return [IsStudentOrAdmin()]
+            return [IsCoordinatorOrAdmin()]
         return [permissions.AllowAny()]   # public read
 
     def get_queryset(self):
         user = self.request.user
-        if not user.is_authenticated:
-            return Project.objects.filter(status='approved')
-        if user.role in ['admin', 'lecturer', 'coordinator']:
+        if user.is_authenticated and user.role in ['admin', 'lecturer', 'coordinator']:
             return Project.objects.all()
-        if self.request.query_params.get('mine') == 'true':
+        if user.is_authenticated and self.request.query_params.get('mine') == 'true':
             return Project.objects.filter(authors=user)
-        if user.is_external and not _subscription_active(user):
-            return Project.objects.none()
         return Project.objects.filter(status='approved')
-
-    def list(self, request, *args, **kwargs):
-        user = request.user
-        if user.is_authenticated and user.is_external and not _subscription_active(user):
-            return Response({
-                'error': 'subscription_required',
-                'message': 'An active subscription is required to browse projects.',
-            }, status=status.HTTP_403_FORBIDDEN)
-        return super().list(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         project = serializer.save(status='pending', submitted_at=timezone.now())
-        if self.request.user.role == 'student':
-            project.authors.add(self.request.user)
+
+        from .gitea_service import GiteaService
+        svc      = GiteaService()
+        repo_url = svc.create_repo(project)
+        if repo_url:
+            project.gitea_repo_url = repo_url
+            project.save(update_fields=['gitea_repo_url'])
 
 
 class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -141,12 +133,6 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
         return Project.objects.filter(status='approved')
 
     def retrieve(self, request, *args, **kwargs):
-        user = request.user
-        if user.is_authenticated and user.is_external and not _subscription_active(user):
-            return Response({
-                'error': 'subscription_required',
-                'message': 'An active subscription is required.',
-            }, status=status.HTTP_403_FORBIDDEN)
         instance = self.get_object()
         instance.view_count += 1
         instance.save(update_fields=['view_count'])
@@ -178,7 +164,7 @@ class ProjectApproveView(generics.UpdateAPIView):
 
 class ProjectFileUploadView(generics.CreateAPIView):
     serializer_class = ProjectFileSerializer
-    permission_classes = [IsStudentOrAdmin]
+    permission_classes = [IsCoordinatorOrAdmin]
 
     def perform_create(self, serializer):
         project  = Project.objects.get(project_id=self.kwargs['project_id'])

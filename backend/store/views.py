@@ -21,6 +21,10 @@ class IsInternalUser(permissions.BasePermission):
     def has_permission(self, request, view):
         return request.user.is_authenticated and not request.user.is_external
 
+class IsCoordinatorOrAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and request.user.role in ['coordinator', 'admin']
+
 
 def _subscription_active(user):
     if not user.is_external:
@@ -50,7 +54,7 @@ class StoreAppListView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == 'GET':
             return [permissions.AllowAny()]
-        return [IsInternalUser()]  # only internal UDOM users may submit apps
+        return [IsCoordinatorOrAdmin()]
 
     def get_serializer_class(self):
         if self.request.method == 'POST':
@@ -60,9 +64,12 @@ class StoreAppListView(generics.ListCreateAPIView):
     def get_queryset(self):
         qs = SoftwareApp.objects.select_related('category', 'submitted_by')
         user = self.request.user
-        if user.is_authenticated and user.role == 'admin':
+        if user.is_authenticated and user.role in ['coordinator', 'admin']:
             return qs
         return qs.filter(status='approved')
+
+    def perform_create(self, serializer):
+        serializer.save(submitted_by=self.request.user)
 
 
 class StoreAppDetailView(generics.RetrieveUpdateDestroyAPIView):

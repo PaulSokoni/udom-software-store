@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { LogOut, Search, UploadCloud, Home, CreditCard, Globe, LayoutDashboard, Store } from 'lucide-react'
+import { LogOut, Search, UploadCloud, Home, CreditCard, LayoutDashboard, Store } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Header from './Header'
 import Footer from './Footer'
@@ -22,7 +22,7 @@ export default function PageShell({ title, subtitle, actions, children }) {
   const styles    = ROLE_STYLES[role] ?? ROLE_STYLES.student
   const initials  = user?.full_name?.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() ?? 'U'
   const isExternal = user?.is_external
-  const canUpload  = !isExternal && role === 'student'
+  const canUpload  = !isExternal && ['coordinator', 'admin'].includes(role)
 
   // Build nav links based on user type
   const navLinks = [
@@ -56,11 +56,6 @@ export default function PageShell({ title, subtitle, actions, children }) {
 
             {/* User card + sign-out */}
             <div className="flex shrink-0 items-center gap-3">
-              {isExternal && (
-                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                  <Globe size={12} /> External
-                </span>
-              )}
               <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5">
                 <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${styles.avatar} text-xs font-bold text-white`}>
                   {initials}

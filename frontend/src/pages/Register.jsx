@@ -167,14 +167,23 @@ export default function Register() {
   }
 
   if (success) {
+    const registeredExternal = isExternal
     return (
       <div className="min-h-screen bg-gradient-to-br from-indigo-700 to-sky-600 flex flex-col items-center justify-center text-white px-4">
-        <div className="text-center">
+        <div className="text-center max-w-sm">
           <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
             <CheckCircle2 size={40} className="text-white" />
           </div>
           <h2 className="text-3xl font-extrabold">Account created!</h2>
           <p className="mt-2 text-white/80">Your account has been registered successfully.</p>
+
+          {registeredExternal && (
+            <div className="mt-5 rounded-2xl border border-white/20 bg-white/10 px-5 py-4 text-sm text-white/90 text-left space-y-1.5 backdrop-blur-sm">
+              <p className="font-bold text-white">Next step — Subscribe</p>
+              <p className="text-white/80 text-xs leading-5">Sign in and go to your dashboard to choose a plan and activate your subscription via mobile money.</p>
+            </div>
+          )}
+
           <p className="mt-6 text-sm text-white/70">
             Redirecting to sign in in <span className="font-bold text-white text-lg">{countdown}</span>…
           </p>
@@ -219,18 +228,26 @@ export default function Register() {
               </div>
 
               <h2 className="text-2xl font-bold leading-snug sm:text-3xl">
-                Join the academic<br />project community
+                {isExternal
+                  ? <>Access UDOM&apos;s<br />digital knowledge base</>
+                  : <>Join the academic<br />project community</>}
               </h2>
               <p className="mt-3 text-sm leading-7 text-white/75">
-                Create your account and start discovering and accessing academic projects at the University of Dodoma.
+                {isExternal
+                  ? 'Register as an external user and subscribe to browse, download and explore thousands of UDOM projects and applications.'
+                  : 'Create your account and start discovering and accessing academic projects at the University of Dodoma.'}
               </p>
 
               <div className="mt-8 space-y-3">
-                {[
+                {(isExternal ? [
+                  'Browse thousands of final-year projects',
+                  'Download reports, docs and APK files',
+                  'Access software apps & tools in the Store',
+                ] : [
                   'Access and download past project reports',
                   'Track your submission and approval status',
                   'Connect with supervisors and peers',
-                ].map(item => (
+                ]).map(item => (
                   <div key={item} className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3">
                     <Star size={15} className="shrink-0 text-yellow-300 fill-yellow-300" />
                     <p className="text-sm text-white/90">{item}</p>
@@ -357,7 +374,7 @@ export default function Register() {
                     <label className="mb-1.5 block text-sm font-medium text-slate-700">Account type</label>
                     <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 h-[42px]">
                       <GraduationCap size={15} className="text-amber-500 shrink-0" />
-                      <span className="text-sm font-medium text-amber-800">External / Public User</span>
+                      <span className="text-sm font-medium text-amber-800">Public Account</span>
                     </div>
                     <input type="hidden" {...register('role')} />
                   </div>
@@ -382,16 +399,6 @@ export default function Register() {
                 </Field>
               </div>
 
-              {/* External user notice */}
-              {isExternal && (
-                <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                  <AlertCircle size={16} className="mt-0.5 shrink-0 text-amber-500" />
-                  <p>
-                    <span className="font-semibold">External account:</span> You are registering with a non-UDOM email.
-                    After registration, a paid subscription is required to access the system.
-                  </p>
-                </div>
-              )}
 
               {/* Internal email — blocked from self-registration */}
               {!isExternal && watchedEmail.includes('@') && (

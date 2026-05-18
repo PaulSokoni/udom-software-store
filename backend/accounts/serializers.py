@@ -30,22 +30,16 @@ class RegisterSerializer(serializers.ModelSerializer):
         return User.objects.create_user(**validated_data)
 
 class LoginSerializer(serializers.Serializer):
-    registration_number = serializers.CharField()
-    password            = serializers.CharField(write_only=True)
+    email    = serializers.EmailField()
+    password = serializers.CharField(write_only=True)
 
     def validate(self, data):
-        reg_number = data['registration_number'].strip()
-        password   = data['password']
+        email    = data['email'].strip().lower()
+        password = data['password']
 
-        try:
-            user_obj = User.objects.get(registration_number=reg_number)
-        except User.DoesNotExist:
-            raise serializers.ValidationError('Invalid registration number or password.')
-
-        # Verify password via Django's auth backend (USERNAME_FIELD = email)
-        user = authenticate(email=user_obj.email, password=password)
+        user = authenticate(email=email, password=password)
         if not user:
-            raise serializers.ValidationError('Invalid registration number or password.')
+            raise serializers.ValidationError('Invalid email or password.')
         if user.is_locked:
             raise serializers.ValidationError('Account is locked. Contact administrator.')
         if not user.is_active:
@@ -67,11 +61,11 @@ class UserSerializer(serializers.ModelSerializer):
         model  = User
         fields = ['id', 'email', 'registration_number', 'full_name',
                   'role', 'department', 'phone', 'profile_picture',
-                  'is_verified', 'is_external', 'subscription_status',
-                  'subscription_expires', 'date_joined',
+                  'is_verified', 'is_external', 'is_superuser',
+                  'subscription_status', 'subscription_expires', 'date_joined',
                   'projects_count', 'pending_reviews', 'total_downloads']
         read_only_fields = ['id', 'date_joined', 'is_verified', 'is_external',
-                            'subscription_status', 'subscription_expires',
+                            'is_superuser', 'subscription_status', 'subscription_expires',
                             'projects_count', 'pending_reviews', 'total_downloads']
 
     def get_projects_count(self, obj):

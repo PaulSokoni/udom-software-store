@@ -78,6 +78,14 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAdminUser]
     queryset           = User.objects.all()
 
+    def update(self, request, *args, **kwargs):
+        if request.data.get('role') == 'admin' and not request.user.is_superuser:
+            return Response(
+                {'error': 'Only the super admin can assign the admin role.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return super().update(request, *args, **kwargs)
+
     def destroy(self, request, *args, **kwargs):
         user = self.get_object()
         if user == request.user:

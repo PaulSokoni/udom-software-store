@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'react-toastify'
+import { Link } from 'react-router-dom'
 import {
   ArrowLeft, Download, Eye, FileText, Calendar, Tag, User, Building2, Hash,
-  CheckCircle, XCircle, Lock, KeyRound, Send,
+  CheckCircle, XCircle, Lock, KeyRound, Send, CreditCard, LogIn,
 } from 'lucide-react'
 import api from '../api/axiosInstance'
 import { useAuth } from '../context/AuthContext'
@@ -82,8 +83,9 @@ export default function ProjectDetail() {
   }
 
   const handleDownload = async (fileId, filename, fileType) => {
+    if (!user) { navigate('/register'); return }
     if (fileType === 'source_code' && isExternal) {
-      toast.error('Source code is not available to external users.')
+      toast.error('Source code is available to UDOM students only.')
       return
     }
     try {
@@ -98,7 +100,7 @@ export default function ProjectDetail() {
       if (errData?.error === 'source_code_locked') {
         toast.error('You need permission to access this source code.')
       } else if (errData?.error === 'subscription_required') {
-        toast.error('An active subscription is required to download files.')
+        navigate('/subscribe')
       } else {
         toast.error('Download failed')
       }
@@ -249,7 +251,17 @@ export default function ProjectDetail() {
                         </div>
 
                         <div className="ml-4 shrink-0">
-                          {canDownload ? (
+                          {!user ? (
+                            <Link to="/register"
+                              className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">
+                              <LogIn size={14} /> Register to download
+                            </Link>
+                          ) : isExternal && user.subscription_status !== 'active' ? (
+                            <Link to="/subscribe"
+                              className="inline-flex items-center gap-2 rounded-2xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-600">
+                              <CreditCard size={14} /> Subscribe to download
+                            </Link>
+                          ) : canDownload ? (
                             <button
                               onClick={() => handleDownload(file.id, file.original_filename, file.file_type)}
                               className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700">

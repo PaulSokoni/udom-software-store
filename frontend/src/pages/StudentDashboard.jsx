@@ -93,7 +93,7 @@ export default function StudentDashboard() {
                     ? `You have full access until ${user?.subscription_expires ? new Date(user.subscription_expires).toLocaleDateString() : 'N/A'}.`
                     : user?.subscription_status === 'pending'
                     ? 'A coordinator is reviewing your request. You will be notified once approved.'
-                    : 'You are registered as an external user. Request a subscription to browse and download projects.'}
+                    : 'A subscription is required to browse and download projects.'}
                 </p>
               </div>
             </div>

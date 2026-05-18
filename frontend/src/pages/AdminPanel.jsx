@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Users, ShieldCheck, UserPlus, X, Eye, EyeOff, Pencil, Trash2, Package, CheckCircle2, XCircle, ExternalLink, Clock } from 'lucide-react'
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { Users, ShieldCheck, UserPlus, X, Eye, EyeOff, Pencil, Trash2, Package, CheckCircle2, XCircle, ExternalLink, Clock, ShieldAlert } from 'lucide-react'
 import { toast } from 'react-toastify'
 import api from '../api/axiosInstance'
 import { useAuth } from '../context/AuthContext'
@@ -154,7 +154,7 @@ function CreateUserModal({ onClose, onCreated }) {
 }
 
 // ── Edit User Modal ───────────────────────────────────────────────────────────
-function EditUserModal({ user: target, onClose, onSaved }) {
+function EditUserModal({ user: target, onClose, onSaved, isSuperAdmin }) {
   const [form, setForm] = useState({
     full_name:           target.full_name   ?? '',
     registration_number: target.registration_number ?? '',
@@ -206,8 +206,11 @@ function EditUserModal({ user: target, onClose, onSaved }) {
                 <option value="student">Student</option>
                 <option value="lecturer">Lecturer</option>
                 <option value="coordinator">Coordinator</option>
-                <option value="admin">Admin</option>
+                {isSuperAdmin && <option value="admin">Admin</option>}
               </select>
+              {!isSuperAdmin && form.role === 'admin' && (
+                <p className="mt-1 text-xs text-slate-400">Admin role can only be changed by the super admin.</p>
+              )}
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-600">Department</label>
@@ -272,10 +275,12 @@ function DeleteConfirmModal({ user: target, onClose, onDeleted }) {
 // ── Main AdminPanel ───────────────────────────────────────────────────────────
 export default function AdminPanel() {
   const { user } = useAuth()
+  const isSuperAdmin = user?.is_superuser === true
   const queryClient = useQueryClient()
   const [showCreate, setShowCreate] = useState(false)
   const [editTarget, setEditTarget] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const [promoteTarget, setPromoteTarget] = useState(null)
   const [search, setSearch] = useState('')
 
   const { data: users, isLoading } = useQuery({
@@ -285,6 +290,19 @@ export default function AdminPanel() {
 
   const refresh      = () => queryClient.invalidateQueries({ queryKey: ['users'] })
   const refreshApps  = () => queryClient.invalidateQueries({ queryKey: ['pendingApps'] })
+
+  const { mutate: promoteToAdmin, isPending: promoting } = useMutation({
+    mutationFn: (targetUser) => api.patch(`auth/users/${targetUser.id}/`, { role: 'admin' }),
+    onSuccess: (_, targetUser) => {
+      toast.success(`${targetUser.full_name} has been promoted to admin.`)
+      setPromoteTarget(null)
+      refresh()
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.error || 'Failed to promote user.')
+      setPromoteTarget(null)
+    },
+  })
 
   const { data: pendingApps, isLoading: appsLoading } = useQuery({
     queryKey: ['pendingApps'],
@@ -319,8 +337,35 @@ export default function AdminPanel() {
       actions={[{ label: 'Create user', onClick: () => setShowCreate(true), icon: <UserPlus size={15} /> }]}
     >
       {showCreate    && <CreateUserModal  onClose={() => setShowCreate(false)}   onCreated={refresh} />}
-      {editTarget    && <EditUserModal    user={editTarget}   onClose={() => setEditTarget(null)}   onSaved={refresh} />}
+      {editTarget    && <EditUserModal    user={editTarget}   onClose={() => setEditTarget(null)}   onSaved={refresh} isSuperAdmin={isSuperAdmin} />}
       {deleteTarget  && <DeleteConfirmModal user={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={refresh} />}
+
+      {/* Promote confirmation overlay */}
+      {promoteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white shadow-2xl">
+            <div className="p-6 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-100">
+                <ShieldAlert size={24} className="text-violet-600" />
+              </div>
+              <h2 className="text-base font-semibold text-slate-900">Promote to Admin?</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                <span className="font-semibold text-slate-800">{promoteTarget.full_name}</span> will be given full admin access to this system.
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button onClick={() => setPromoteTarget(null)} className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button
+                  onClick={() => promoteToAdmin(promoteTarget)}
+                  disabled={promoting}
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+                >
+                  <ShieldAlert size={14} />{promoting ? 'Promoting…' : 'Confirm'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-6">
 
@@ -531,10 +576,21 @@ export default function AdminPanel() {
                           </span>
                         )}
 
+                        {/* Promote to Admin — super admin only, coordinators only */}
+                        {isSuperAdmin && u.role === 'coordinator' && (
+                          <button
+                            onClick={() => setPromoteTarget(u)}
+                            className="ml-1 flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3 h-8 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
+                            title="Promote to admin"
+                          >
+                            <ShieldAlert size={12} /> Make Admin
+                          </button>
+                        )}
+
                         {/* Edit button */}
                         <button
                           onClick={() => setEditTarget(u)}
-                          className="ml-1 flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                          className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                           title="Edit user"
                         >
                           <Pencil size={13} />

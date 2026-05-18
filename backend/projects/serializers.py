@@ -31,28 +31,43 @@ class ProjectListSerializer(serializers.ModelSerializer):
         return obj.files.count()
 
 class ProjectDetailSerializer(serializers.ModelSerializer):
-    authors     = UserSerializer(many=True, read_only=True)
-    supervisor  = UserSerializer(read_only=True)
-    reviewed_by = UserSerializer(read_only=True)
-    category    = CategorySerializer(read_only=True)
-    files       = ProjectFileSerializer(many=True, read_only=True)
+    authors      = UserSerializer(many=True, read_only=True)
+    supervisor   = UserSerializer(read_only=True)
+    reviewed_by  = UserSerializer(read_only=True)
+    category     = CategorySerializer(read_only=True)
+    files        = ProjectFileSerializer(many=True, read_only=True)
+    git_push_url = serializers.SerializerMethodField()
 
     class Meta:
         model  = Project
         fields = '__all__'
         read_only_fields = ['id', 'project_id', 'download_count', 'view_count',
-                            'created_at', 'updated_at']
+                            'created_at', 'updated_at', 'gitea_repo_url']
+
+    def get_git_push_url(self, obj):
+        if not obj.gitea_repo_url:
+            return None
+        from .gitea_service import GiteaService
+        return GiteaService().push_url(obj.gitea_repo_url)
 
 class ProjectCreateSerializer(serializers.ModelSerializer):
     author_ids     = serializers.ListField(child=serializers.UUIDField(), write_only=True, required=False)
     supervisor_id  = serializers.UUIDField(write_only=True, required=False)
     category_id    = serializers.IntegerField(write_only=True, required=False)
+    git_push_url   = serializers.SerializerMethodField()
 
     class Meta:
         model  = Project
         fields = ['project_id', 'status', 'title', 'abstract', 'keywords', 'department',
-                  'course_code', 'academic_year', 'author_ids', 'supervisor_id', 'category_id']
-        read_only_fields = ['project_id', 'status']
+                  'course_code', 'academic_year', 'author_ids', 'supervisor_id', 'category_id',
+                  'gitea_repo_url', 'git_push_url']
+        read_only_fields = ['project_id', 'status', 'gitea_repo_url']
+
+    def get_git_push_url(self, obj):
+        if not obj.gitea_repo_url:
+            return None
+        from .gitea_service import GiteaService
+        return GiteaService().push_url(obj.gitea_repo_url)
 
     def create(self, validated_data):
         author_ids    = validated_data.pop('author_ids', [])

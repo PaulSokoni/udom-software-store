@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
 import * as yup from 'yup'
-import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Upload, FileText, X, PlusCircle, BookOpen, Star, CheckCircle,
+  Upload, FileText, X, PlusCircle, BookOpen, Star, CheckCircle, GitBranch, Copy, ArrowRight,
 } from 'lucide-react'
 import api from '../api/axiosInstance'
 import { useAuth } from '../context/AuthContext'
@@ -50,11 +49,100 @@ function FieldError({ message }) {
   return <p className="mt-1.5 text-xs text-rose-500">{message}</p>
 }
 
+function copyText(text) {
+  navigator.clipboard?.writeText(text)
+  toast.success('Copied to clipboard!')
+}
+
+function GitInstructions({ project }) {
+  const pushUrl  = project.git_push_url  || project.gitea_repo_url
+  const cloneUrl = project.gitea_repo_url
+
+  const commands = pushUrl
+    ? [
+        'cd your-project-folder',
+        'git init',
+        'git add .',
+        'git commit -m "Initial commit"',
+        `git remote add origin ${pushUrl}`,
+        'git push -u origin main',
+      ].join('\n')
+    : null
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-100 to-indigo-50 flex flex-col">
+      <Header />
+      <div className="flex-1 flex items-center justify-center py-10 px-4">
+        <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl shadow-indigo-100/60 p-10">
+
+          <div className="mb-8 flex flex-col items-center text-center">
+            <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
+              <CheckCircle size={40} className="text-emerald-500" />
+            </div>
+            <h1 className="text-2xl font-bold text-slate-900">Project submitted!</h1>
+            <p className="mt-1 text-sm text-slate-500">
+              <span className="font-semibold text-indigo-600">{project.project_id}</span> is pending review by a lecturer.
+            </p>
+          </div>
+
+          {pushUrl ? (
+            <>
+              <div className="mb-6 rounded-2xl border border-indigo-100 bg-indigo-50 px-5 py-4">
+                <div className="mb-2 flex items-center gap-2">
+                  <GitBranch size={16} className="text-indigo-600" />
+                  <p className="text-sm font-semibold text-indigo-700">Source-code repository created</p>
+                </div>
+                <p className="break-all text-xs text-slate-600">{cloneUrl}</p>
+              </div>
+
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Push your source code</p>
+                <button
+                  onClick={() => copyText(commands)}
+                  className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-200 transition"
+                >
+                  <Copy size={12} /> Copy all
+                </button>
+              </div>
+              <pre className="overflow-x-auto rounded-xl bg-slate-900 p-5 text-xs leading-6 text-emerald-300">
+                {commands}
+              </pre>
+              <p className="mt-3 text-[11px] text-slate-400">
+                Run these commands inside your project's source-code folder. The repository is private — only visible on your Gitea server.
+              </p>
+            </>
+          ) : (
+            <div className="rounded-2xl border border-amber-100 bg-amber-50 px-5 py-4 text-sm text-amber-700">
+              Gitea is not configured yet. Ask your administrator to set the <code className="rounded bg-amber-100 px-1">GITEA_ADMIN_TOKEN</code> in the backend .env, and a repository will be created automatically on the next submission.
+            </div>
+          )}
+
+          <div className="mt-8 flex gap-3">
+            <button
+              onClick={() => window.location.reload()}
+              className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition"
+            >
+              Submit another
+            </button>
+            <a
+              href="/dashboard"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition"
+            >
+              Go to dashboard <ArrowRight size={15} />
+            </a>
+          </div>
+        </div>
+      </div>
+      <Footer />
+    </div>
+  )
+}
+
 export default function ProjectUpload() {
   const { user }  = useAuth()
-  const navigate  = useNavigate()
-  const [files, setFiles]       = useState([])
-  const [fileType, setFileType] = useState('report')
+  const [files, setFiles]         = useState([])
+  const [fileType, setFileType]   = useState('report')
+  const [submitted, setSubmitted] = useState(null)
 
   const { data: categories } = useQuery({
     queryKey: ['categories'],
@@ -82,8 +170,7 @@ export default function ProjectUpload() {
         fd.append('file_type', f.type)
         await api.post(`projects/${project.project_id}/files/`, fd)
       }
-      toast.success('Project submitted successfully!')
-      navigate('/dashboard')
+      setSubmitted(project)
     } catch (err) {
       const d = err.response?.data
       const msg = !d
@@ -92,6 +179,8 @@ export default function ProjectUpload() {
       toast.error(msg)
     }
   }
+
+  if (submitted) return <GitInstructions project={submitted} />
 
   const handleFileAdd = (e) => {
     const file = e.target.files[0]

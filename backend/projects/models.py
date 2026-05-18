@@ -42,6 +42,7 @@ class Project(models.Model):
     download_count = models.IntegerField(default=0)
     view_count     = models.IntegerField(default=0)
     is_featured    = models.BooleanField(default=False)
+    gitea_repo_url = models.URLField(max_length=500, blank=True, default='')
     created_at     = models.DateTimeField(auto_now_add=True)
     updated_at     = models.DateTimeField(auto_now=True)
 
